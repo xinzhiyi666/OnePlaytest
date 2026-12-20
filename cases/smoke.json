@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"op":"observe","expect":{"state":"Opening"}},
+    {"op":"press","arg":"confirm"},
+    {"op":"press","arg":"confirm"},
+    {"op":"wait","frames":100,"expect":{"state":"Chapter1Beginning"}}
+  ]
+}

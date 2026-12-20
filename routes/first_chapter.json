@@ -1,0 +1,59 @@
+{
+  "steps": [
+    {"op":"confirmUntil","arg":"Chapter1Beginning"},
+    {"op":"wait","frames":140},
+
+    {"op":"warp","x":-13,"y":0.05,"z":-5},
+    {"op":"advance","arg":"CheckSpiritConsole"},
+    {"op":"warp","x":-15,"y":0.05,"z":-9.74},
+    {"op":"advance","arg":"CheckSecurityTerminal"},
+    {"op":"warp","x":26,"y":6.3,"z":25.1},
+    {"op":"advance","arg":"GoToBeach"},
+
+    {"op":"warp","x":37.65,"y":0.05,"z":-14},
+    {"op":"press","arg":"confirm"},
+    {"op":"press","arg":"interact"},
+    {"op":"text","arg":"heartwing0301"},
+    {"op":"press","arg":"confirm"},
+    {"op":"wait","frames":150,"expect":{"doorOpen":true}},
+    {"op":"warp","x":37,"y":0.05,"z":0,"expect":{"state":"GoToBeach"}},
+    {"op":"press","arg":"back","frames":55,"expect":{"state":"TravelToBeach"}},
+    {"op":"press","arg":"confirm"},
+
+    {"op":"warp","x":52,"y":-41,"z":410},
+    {"op":"confirmUntil","arg":"EchoJoined"},
+    {"op":"warp","x":52,"y":-62.7,"z":649.5},
+    {"op":"confirmUntil","arg":"BeachArrivalComplete"},
+    {"op":"warp","x":52,"y":-62.7,"z":677.5},
+    {"op":"confirmUntil","arg":"ReturnHome","frames":3000},
+
+    {"op":"warp","x":71.75,"y":-42.17,"z":401.4},
+    {"op":"advance","arg":"CheckHomeTerminal"},
+    {"op":"warp","x":71.14,"y":-42.17,"z":405.16},
+    {"op":"press","arg":"interact"},
+    {"op":"advance","arg":"ReturnToHangar","frames":3000},
+    {"op":"warp","x":71.75,"y":-42.17,"z":401.4},
+
+    {"op":"warp","x":20,"y":0.05,"z":-6},
+    {"op":"advance","arg":"SacredActivated","frames":3000},
+    {"op":"wait","frames":30},
+    {"op":"press","arg":"confirm"},
+    {"op":"warp","x":71.75,"y":-42.17,"z":401.4,"expect":{"dialogue":true}},
+    {"op":"dismiss"},
+    {"op":"warp","x":71.41,"y":-39.67,"z":406.07,"expect":{"homePhoto":true}},
+    {"op":"press","arg":"interact"},
+    {"op":"advance","arg":"BoardSacred"},
+    {"op":"wait","frames":240},
+    {"op":"press","arg":"confirm"},
+    {"op":"warp","x":71.75,"y":-42.17,"z":401.4},
+
+    {"op":"warp","x":16.66,"y":0.05,"z":-4.5},
+    {"op":"wait","frames":1100,"expect":{"mounted":true,"dialogue":true}},
+    {"op":"dismiss"},
+    {"op":"wait","frames":150,"expect":{"dialogue":true}},
+    {"op":"dismiss"},
+    {"op":"wait","frames":180},
+    {"op":"press","arg":"jump","frames":350},
+    {"op":"advance","arg":"Chapter2Beginning","expect":{"state":"Chapter2Beginning","mounted":true}}
+  ]
+}
