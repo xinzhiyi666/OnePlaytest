@@ -21,6 +21,57 @@ def trace(plan):
     return events
 
 
+class Travel(unittest.TestCase):
+    def setUp(self):
+        self.checks = dict(nearXZ=[4, 0, .1], riding=True, echoDocked=True,
+                           travel=dict(seconds=.6, stall=.16, speed=12))
+        self.step = dict(op="press", arg="forward", frames=20)
+        self.points = [dict(t=i*.04, x=min(i*.4, 4), z=0, riding=True, echoDocked=True)
+                       for i in range(21)]
+
+    def measure(self):
+        return gates.travel(self.step, dict(motion=self.points), self.checks)
+
+    def test_destination_wait_is_not_a_stall(self):
+        metrics, errors = self.measure()
+        self.assertEqual(errors, [])
+        self.assertEqual(metrics["seconds"], .4)
+        self.assertEqual(metrics["meters"], 4)
+        self.assertEqual(metrics["stallSeconds"], 0)
+
+    def test_stuck_then_recovers(self):
+        for i, point in enumerate(self.points):
+            point["x"] = min(4, max(0, i-7)*.4)
+        _, failures = self.measure()
+        self.assertEqual(len(failures), 2)
+
+    def test_shortcut(self):
+        self.points[1]["x"] = 4
+        self.assertIn("unexpected speed", self.measure()[1][0])
+
+    def test_rejects_editor_wall_clock(self):
+        for p in self.points:
+            p["t"] /= 10
+        with self.assertRaisesRegex(ValueError, "invalid motion sample"):
+            self.measure()
+
+    def test_evidence(self):
+        self.points[5]["echoDocked"] = False
+        with self.assertRaisesRegex(ValueError, "echoDocked"):
+            self.measure()
+        self.points.pop()
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            self.measure()
+
+    def test_private_expectations(self):
+        case = ROOT / "cases/zephyr.json"
+        plan = gates.plan(case, "pc", "test")
+        self.assertFalse(any("expect" in step or "travel" in step for step in plan["steps"]))
+        for change in (dict(op="warp"), dict(arg="jump"), dict(frames=0)):
+            with self.assertRaises(ValueError):
+                gates.compile_step({**self.step, **change, "expect": self.checks}, "pc")
+
+
 class Gates(unittest.TestCase):
     def setUp(self):
         self.plan = gates.plan(SMOKE, "pc", "run1")

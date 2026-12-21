@@ -141,6 +141,8 @@ def play(case, platform, record, timeout, chapter=False):
         events = collect(run, timeout)
         wait_for_exit()
         report = gates.evaluate(case_copy, plan, events)
+        for trip in report.get('trips', []):
+            print('Travel:', trip, flush=True)
         if chapter:
             report['failures'].extend(chapter_faults(plan, events))
             report['passed'] = report['passed'] and not report['failures']

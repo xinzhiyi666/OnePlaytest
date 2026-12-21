@@ -28,7 +28,9 @@ def prompt(directory):
     gates.require(result["passed"] is True and result["failures"] == [],
                   "original run did not pass")
     # Recompile the archived case against the exact submitted plan and ordered trace.
-    gates.require(gates.evaluate(case, plan, events)["passed"], "replay failed")
+    replay = gates.evaluate(case, plan, events)
+    gates.require(replay["passed"], "replay failed")
+    trips = {trip["step"]: trip for trip in replay.get("trips", [])}
     steps = plan["steps"]
     shortcuts = [i for i, step in enumerate(steps)
                  if step["op"] in ("checkpoint", "warp", "load")]
@@ -51,6 +53,8 @@ def prompt(directory):
                        gates.OPTIONAL | {"state", "transitions"}) if k in event}
         owner = event["prompt"]
         observation["promptOwner"] = owners.setdefault(owner, len(owners) + 1) if owner else None
+        if i in trips:
+            observation["travel"] = trips[i]
         rows.append(dict(id=i, action=action, observed=observation))
 
     return json.dumps({

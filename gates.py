@@ -10,7 +10,7 @@ ReturnToHangar SacredActivated BoardSacred Chapter2Beginning""".split())
 BUTTONS = "confirm interact forward back left right jump menu".split()
 TARGETS = {"advance", "confirmUntil", "checkpoint"}
 FLAGS = {"dialogue", "homePhoto", "mounted"}
-OPTIONAL = {"doorOpen", "movementBlocked"}
+OPTIONAL = {"doorOpen", "movementBlocked", "grounded", "riding", "echoDocked", "echoFollowing"}
 NUMBERS = {"x", "y", "z", "peakY"}
 
 
@@ -77,6 +77,11 @@ def compile_step(step, platform):
         if key in NUMBERS and type(value) is list:
             require(len(value) == 2 and all(map(number, value)) and value[0] <= value[1],
                     f"invalid range {key}")
+        elif key == "travel":
+            require(op == "press" and arg in ("forward", "back", "left", "right")
+                    and type(value) is dict and set(value) == {"seconds", "stall", "speed"}
+                    and all(number(n) and n > 0 for n in value.values())
+                    and "nearXZ" in checks, "invalid travel budget")
         elif key == "nearXZ":
             require(type(value) is list and len(value) == 3 and all(map(number, value))
                     and value[2] > 0, "invalid nearXZ")
@@ -121,8 +126,50 @@ def matches(event, key, expected):
     return event[key] == expected
 
 
+def travel(step, event, checks):
+    points = event.get("motion")
+    require(isinstance(points, list) and len(points) == step.get("frames", 1) + 1,
+            "incomplete motion trace")
+    goal_x, goal_z, radius = checks["nearXZ"]
+    budget = checks["travel"]
+    faults = []
+    arrival = None
+    distance = stalled = fastest = 0.
+    anchor = previous = points[0]
+    for i, p in enumerate(points):
+        require(isinstance(p, dict) and all(number(p.get(k)) for k in ("x", "z", "t"))
+                and abs(p["t"] - i * .04) <= .001 + i * .00004, f"invalid motion sample {i}")
+        for flag in ("riding", "echoDocked"):
+            if flag in checks and p.get(flag) is not checks[flag]:
+                raise ValueError(f"{flag} mismatch at frame {i}")
+        if i:
+            dt = p["t"] - previous["t"]
+            require(dt > 0, f"non-increasing time at frame {i}")
+            length = math.hypot(p["x"] - previous["x"], p["z"] - previous["z"])
+            fastest = max(fastest, length / dt)
+            if arrival is None:
+                distance += length
+                if math.hypot(p["x"] - anchor["x"], p["z"] - anchor["z"]) >= .1:
+                    anchor = p
+                else:
+                    stalled = max(stalled, p["t"] - anchor["t"])
+        if arrival is None and math.hypot(p["x"] - goal_x, p["z"] - goal_z) <= radius:
+            require(i > 0, "already at destination")
+            arrival = p["t"]
+        previous = p
+    if arrival is None or arrival > budget["seconds"]:
+        faults.append(f"arrival {arrival} outside {budget['seconds']}s budget")
+    if stalled > budget["stall"]:
+        faults.append(f"stalled {stalled:.2f}s before arrival")
+    if fastest > budget["speed"]:
+        faults.append(f"unexpected speed {fastest:.2f} m/s")
+    return dict(seconds=round(arrival, 3) if arrival else None, meters=round(distance, 2),
+                stallSeconds=round(stalled, 3), peakMps=round(fastest, 2)), faults
+
+
 def evaluate(case_path, submitted_plan: dict, events: list[dict]) -> dict:
     failures = []
+    trips = []
     try:
         require(type(submitted_plan) is dict, "invalid submitted plan")
         run = submitted_plan["run"]
@@ -150,9 +197,17 @@ def evaluate(case_path, submitted_plan: dict, events: list[dict]) -> dict:
             if op == "done":
                 continue
             for key, expected in checks[i].items():
+                if key == "travel":
+                    try:
+                        metrics, faults = travel(steps[i], event, checks[i])
+                        trips.append(dict(step=i, **metrics))
+                        failures.extend(f"step {i}: {fault}" for fault in faults)
+                    except ValueError as exc:
+                        failures.append(f"step {i}: {exc}")
+                    continue
                 if not matches(event, key, expected):
                     got = (event["x"], event["z"]) if key == "nearXZ" else event.get(key)
                     failures.append(f"step {i} {op}: {key} expected {expected!r}, got {got!r}")
     except (KeyError, TypeError, ValueError, OSError, OverflowError, RecursionError) as exc:
         failures.append(f"invalid case, plan or trace: {exc}")
-    return {"passed": not failures, "failures": failures}
+    return {"passed": not failures, "failures": failures, **({"trips": trips} if trips else {})}

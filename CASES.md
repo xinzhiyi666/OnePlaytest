@@ -1,5 +1,22 @@
 # OnePlaytest v1 cases
 
+## Travel checks
+
+Run `python -B play.py cases/zephyr.json` for three PC commutes. Each starts
+at a checkpoint with a warp beside the bike; arrival uses directional input
+only. This tests riding, not the ability to find the vehicle. The game
+receives no destination or time limits. `mounted` still refers to the photo;
+`riding`, `grounded`, `echoDocked` and `echoFollowing` are separate observations.
+
+For any directional `press` (frames at 25 Hz), combine `nearXZ` with
+`"travel":{"seconds":22,"stall":1.5,"speed":32}` in `expect`. Limits are
+simulated seconds to first entry, longest pre-arrival pause within 0.1 m
+of a fixed point, and peak horizontal m/s (including after entry). Final
+position still has to pass after button release. When asserted on this
+step, rider and dock flags must match throughout. A missing frame fails.
+`result.json` includes per-step trips and `review.py` sends recomputed
+metrics rather than frame dumps. These are not FPS or wall-clock timings.
+
 From OnePlaytest, run `python -B -m unittest -v test_gates` for offline checks.
 No Unity, subprocess, model, or network access is needed by the gates.
 
