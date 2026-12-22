@@ -58,6 +58,13 @@ def compile_step(step, platform):
             require(platform == "pc" and re.fullmatch("[a-z0-9]{1,32}", arg), "invalid PC text")
         else:
             require(arg in ("0", "1", "2", "3", "4"), "invalid slot")
+    elif op == "look":
+        keys.update("xy")
+        require(platform == "pc" and all(number(step.get(k)) and abs(step[k]) <= 4096 for k in "xy"),
+                "invalid pointer delta")
+    elif op == "frameTime":
+        keys.add("x")
+        require(number(step.get("x")) and .005 <= step["x"] <= .2, "invalid timestep")
     elif op == "realtime":
         keys.add("x")
         require(number(step.get("x")) and 0 < step["x"] <= 5, "invalid real time delay")
@@ -68,7 +75,7 @@ def compile_step(step, platform):
         keys.update("xz")
         require(platform == "pc" and number(step.get("x")) and 0 <= step["x"] <= 10
                 and number(step.get("z")) and 0 < step["z"] <= 100, "invalid test corridor")
-    elif op in ("warp", "gaze"):
+    elif op in ("warp", "rideWarp", "gaze"):
         keys.update("xyz")
         require(all(number(step.get(k)) for k in "xyz"), "invalid vector")
         if op == "gaze":

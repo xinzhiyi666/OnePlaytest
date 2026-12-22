@@ -132,7 +132,7 @@ def play(case, platform, record, timeout, chapter=False, *, out=None):
     dump(out/'plan.json', plan)
     manifest = {k:v for k,v in record.items() if k!='files'}
     manifest.update(run=run, platform=platform, case=case.name, mode='editor-headless', chapter=chapter,
-                    shortcuts=[i for i,s in enumerate(plan['steps']) if s['op'] in ('checkpoint','warp','load')])
+                    shortcuts=[i for i,s in enumerate(plan['steps']) if s['op'] in ('checkpoint','warp','rideWarp','load')])
     dump(out/'manifest.json', manifest)
     report = {'passed':False, 'failures':['interrupted']}
     dump(out/'result.json', report)

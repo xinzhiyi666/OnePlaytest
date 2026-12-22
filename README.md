@@ -20,7 +20,9 @@ Windows 雷电 9 实例 0，使用本机 Android SDK 的 ADB。游戏在前台�
 
 `python immersion.py` 检查短时没入、出水回氧、耗尽后的继续和读档、恢复移动。用 `realtime` 的 x 指定暂停期间的实时时长（最多 5 秒），不能用加速模拟帧代替。入水通过定点移位，不验证海岸寻路。
 
-雷电 0 号实例中，步行靠近西风、Echo 跟随且出现交互提示后，运行 `python phone_probe.py --route ride`。逐张核对上车、下车和再次上车；截图不自动判定通过。
+运行 `python ride_regression.py` 检查引导完成、停车实体、同侧下车、嵌墙退出、骑行到家和坡道。使用虚拟鼠标增量、骑乘移位和固定时间步长；不是设备帧率基准。
+
+雷电 0 号实例中，步行靠近西风、Echo 跟随且出现交互提示后，运行 `python phone_probe.py --route ride`。逐张核对 USE 上车、DN 下车和再次上车；截图不自动判定通过。
 
 ### 手机分段复测
 

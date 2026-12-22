@@ -24,7 +24,7 @@ ROUTES = {
                        "tap 608 29", "swipe 82 283 82 236 270", "tap 596 316"],
     "touch": ["dual", "capture", "swipe 320 110 563 112 450", "tap 608 30", "tap 608 30"],
     # Start on foot with the Zephyr USE prompt visible and Echo following.
-    "ride": ["capture", "tap 539 306", "wait 3", "capture", "tap 539 306",
+    "ride": ["capture", "tap 539 306", "wait 3", "capture", "tap 487 326",
              "wait 2", "capture", "tap 539 306", "wait 3", "capture"],
     "approach": ["swipe 563 112 320 110 450", "swipe 82 281 82 100 7000",
                  "swipe 82 281 218 280 1450", "swipe 82 281 82 100 4550",

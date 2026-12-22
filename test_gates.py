@@ -145,6 +145,7 @@ class Gates(unittest.TestCase):
         for step in (dict(op="observe"), dict(op="observe", expect={"unknown": True}),
                      dict(op="wait", frames=True, expect={"mounted": False}),
                      dict(op="press", arg="shell"), dict(op="warp", x=1, y=2),
+                     dict(op="frameTime", x=.001), dict(op="frameTime", x=.3),
                      dict(op="load", arg="5"), dict(op="gaze", x=1, y=2, z=3)):
             with patch.object(Path, "read_text", return_value=json.dumps(dict(steps=[step]))):
                 with self.assertRaises(ValueError):
