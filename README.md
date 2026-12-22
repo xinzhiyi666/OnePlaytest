@@ -2,6 +2,12 @@
 
 首个适配器是 Project Eternal。制作人定义玩家目标，游戏暴露有限的输入和观察接口，测试仓保存步骤、预期和独立判分。游戏只收到动作，不收到预期。Agent 可提出反例和复现步骤，不能替代判分程序或自行宣布发行通过。
 
+## Android 手机触控取证
+
+Windows 雷电 9 实例 0，使用本机 Android SDK 的 ADB。游戏在前台时运行 `python phone_probe.py` 截图，确认机库起点和 640×360 横屏后再运行 `python phone_probe.py --route touch`。仅显式指定 `--launch` 才启动模拟器。安装需同时传 `--install APK路径 --sha256 新包摘要`，覆盖需追加 `--replace-sha256 旧包摘要`。详见 `--help`。
+
+截图和游戏日志位于 `runs/phone-*/`，仅供人工复核；固定坐标回放不自动识别起始画面，也不判定通关。
+
 ## 第一章触发覆盖
 
 `python triggers.py` 在隔离 PC 编辑器中发现当前场景的物理回调组件和明确接入的 Zephyr 距离交互。新增、缺失、重复或失效的点均阻断通过。新增点时在 `triggers.py` 的 `SITES` 登记独立脚点与预期效果，补齐正向路线及反例。只有外侧探测点跟随碰撞盒计算。
