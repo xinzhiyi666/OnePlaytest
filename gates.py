@@ -10,7 +10,7 @@ ReturnToHangar SacredActivated BoardSacred Chapter2Beginning""".split())
 BUTTONS = "confirm interact forward back left right jump menu".split()
 TARGETS = {"advance", "confirmUntil", "checkpoint"}
 FLAGS = {"dialogue", "homePhoto", "mounted"}
-OPTIONAL = {"doorOpen", "movementBlocked", "grounded", "riding", "echoDocked", "echoFollowing"}
+OPTIONAL = {"doorOpen", "movementBlocked", "grounded", "riding", "echoDocked", "echoFollowing", "codePanel"}
 NUMBERS = {"x", "y", "z", "peakY"}
 
 
@@ -36,7 +36,7 @@ def valid(key, value):
         return number(value)
     if key == "state":
         return isinstance(value, str) and value in STATES
-    return key == "prompt" and isinstance(value, str)
+    return key in ("prompt", "promptKind") and isinstance(value, str)
 
 
 def compile_step(step, platform):

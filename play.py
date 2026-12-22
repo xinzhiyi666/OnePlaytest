@@ -114,10 +114,11 @@ def chapter_faults(plan, events):
     return failures
 
 
-def play(case, platform, record, timeout, chapter=False):
+def play(case, platform, record, timeout, chapter=False, *, out=None):
     import gates
     run = uuid.uuid4().hex
-    out = ROOT / 'runs' / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+run[:8])
+    if out is None:
+        out = ROOT / 'runs' / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+run[:8])
     out.mkdir(parents=True)
     print('Evidence:', out, flush=True)
     case_copy = out/'case.json'

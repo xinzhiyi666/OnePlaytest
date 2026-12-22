@@ -2,6 +2,12 @@
 
 首个适配器是 Project Eternal。制作人定义玩家目标，游戏暴露有限的输入和观察接口，测试仓保存步骤、预期和独立判分。游戏只收到动作，不收到预期。Agent 可提出反例和复现步骤，不能替代判分程序或自行宣布发行通过。
 
+## 第一章触发覆盖
+
+`python triggers.py` 在隔离 PC 编辑器中发现当前场景的物理回调组件和明确接入的 Zephyr 距离交互。新增、缺失、重复或失效的点均阻断通过。新增点时在 `triggers.py` 的 `SITES` 登记独立脚点与预期效果，补齐正向路线及反例。只有外侧探测点跟随碰撞盒计算。
+
+查看 `runs/triggers-*/coverage.json`，用 route 和从零开始的 steps 查对应子目录的 `events.jsonl`。整章允许移动捷径但禁止注入进度；边界与回归用例允许检查点。覆盖率不代表每一条路径、每一帧或真机均通过。
+
 ## 重构前后怎么跑
 
 Windows，Python 3.11+、.NET 10、Unity CLI、PE 指定版本的 Unity 和同机 PICO SDK。默认目录是 `Unity/Papers/OnePlaytest`，游戏位于 `Unity/ProjectEternal`。在本目录运行以下命令。首次导入资源较慢，不要手动打开隔离工程。
@@ -12,7 +18,9 @@ python accept.py --out runs/before.json
 python play.py cases/smoke.json cases/chapter1.json
 python play.py --chapter routes/first_chapter.json
 python play.py --platform xr-sim cases/smoke.json cases/gaze.json
-# 改动后，同样重跑三个动态命令，再比较身份
+# 第一章 PC 触发覆盖（含整章、边界、Zephyr 和 chapter1 回归）
+python triggers.py
+# 改动后，同样重跑动态命令，再比较身份
 python accept.py --baseline runs/before.json --out runs/after.json
 ```
 
