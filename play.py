@@ -104,7 +104,7 @@ def collect(run, seconds):
 
 def chapter_faults(plan, events):
     failures = []
-    forbidden = {'checkpoint','load','save'}
+    forbidden = {'checkpoint','load','save','legacySave','autosave','loadAuto'}
     if any(s['op'] in forbidden for s in plan['steps']):
         failures.append('Full chapter cannot inject checkpoints or use save slots')
     states = [state for e in events if e['op'] != 'done' for state in e['transitions']]

@@ -8,7 +8,7 @@ STATES = set("""Opening Chapter1Beginning CheckSpiritConsole CheckSecurityTermin
 GoToBeach TravelToBeach EchoJoined BeachArrivalComplete ReturnHome CheckHomeTerminal
 ReturnToHangar SacredActivated BoardSacred Chapter2Beginning""".split())
 BUTTONS = "confirm interact forward back left right jump menu".split()
-TARGETS = {"advance", "confirmUntil", "checkpoint"}
+TARGETS = {"advance", "confirmUntil", "checkpoint", "legacySave"}
 FLAGS = {"dialogue", "homePhoto", "mounted"}
 OPTIONAL = {"doorOpen", "movementBlocked", "grounded", "riding", "echoDocked", "echoFollowing", "codePanel"}
 NUMBERS = {"x", "y", "z", "peakY"}
@@ -81,7 +81,7 @@ def compile_step(step, platform):
         if op == "gaze":
             require(platform == "xr-sim" and any(step[k] for k in "xyz"), "invalid XR gaze")
     else:
-        require(op in ("observe", "wait", "sample", "dismiss"), f"unknown op {op}")
+        require(op in ("observe", "wait", "sample", "dismiss", "autosave", "loadAuto"), f"unknown op {op}")
         if op == "sample":
             require(type(step.get("frames")) is int and 1 <= step["frames"] <= 1500, "invalid sample length")
     if "frames" in step:
