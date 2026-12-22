@@ -1,5 +1,6 @@
 import unittest
 
+from first_ride import held_still, route
 from triggers import HOME, SITES, coverage, edge_ok, inventory, probes
 
 
@@ -15,6 +16,22 @@ class TriggerTests(unittest.TestCase):
         faults = inventory(sites[1:] + [sites[2], dict(id='New', active=True)])
         self.assertEqual({'inactive', 'missing', 'duplicate', 'unmapped'},
                          {f.split(':')[0] for f in faults})
+
+    def test_pickup_detects_motion_even_if_it_returns_to_start(self):
+        points = [dict(riding=True, echoDocked=False, x=52.2, z=404.3) for _ in range(13)]
+        rows = [dict(riding=True, state='TravelToBeach', motion=points)]
+        self.assertTrue(held_still(rows))
+        points[4]['x'] += .1
+        self.assertFalse(held_still(rows))
+        self.assertFalse(held_still([]))
+
+    def test_pickup_routes_start_from_real_exit(self):
+        for dismount in (False, True):
+            steps = route(dismount)['steps']
+            self.assertFalse(any(s['op'] in ('checkpoint', 'load') for s in steps))
+            pickup = next(s for s in steps if s.get('arg') == 'EchoJoined')
+            self.assertEqual(pickup['expect']['echoFollowing'], dismount)
+            self.assertEqual(pickup['expect']['echoDocked'], not dismount)
 
     def test_all_sites_probed(self):
         case, spans = probes(self.sites)

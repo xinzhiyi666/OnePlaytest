@@ -24,7 +24,7 @@ python accept.py --out runs/before.json
 python play.py cases/smoke.json cases/chapter1.json
 python play.py --chapter routes/first_chapter.json
 python play.py --platform xr-sim cases/smoke.json cases/gaze.json
-# 第一章 PC 触发覆盖（含整章、边界、Zephyr 和 chapter1 回归）
+# 第一章 PC 触发覆盖（含整章、边界、Zephyr、chapter1 回归及两条首骑分支）
 python triggers.py
 # 改动后，同样重跑动态命令，再比较身份
 python accept.py --baseline runs/before.json --out runs/after.json

@@ -5,6 +5,7 @@ import sys
 import uuid
 
 import play
+from first_ride import held_still, route as first_ride
 from sandbox import ROOT
 
 # Independent player-foot positions, not recomputed from the colliders under test.
@@ -163,7 +164,7 @@ def audit(out):
     failures = []
     checks = {}
     traces = {}
-    for name in ('chapter', 'edges', 'bike', 'regression'):
+    for name in ('chapter', 'edges', 'bike', 'regression', 'pickup', 'remount'):
         folder = out/name
         result = json.loads((folder/'result.json').read_text('utf8'))
         if not result['passed']:
@@ -176,12 +177,18 @@ def audit(out):
         if generated != json.loads((out/'edges/case.json').read_text('utf8')):
             failures.append('Stale probe plan')
         checks = coverage(traces['chapter'], traces['edges'], traces['bike'], spans)
+        for name in ('pickup', 'remount'):
+            rows = traces[name]
+            steps = [r['index'] for r in rows if r['op'] == 'press' and r['promptKind'] == 'ZephyrRide']
+            checks['ZephyrRide'][name] = dict(passed=bool(steps) and held_still(rows), route=name, steps=steps)
         for site, tests in checks.items():
             required = {'normal', 'wrongState'}
             if site in HOME:
                 required.add('floorReentry')
             if site == 'DoorLockTrigger':
                 required.add('rejectExitRetry')
+            if site == 'ZephyrRide':
+                required.update(('pickup', 'remount'))
             failures.extend(site + ': ' + k for k in sorted(required) if not tests.get(k, {}).get('passed'))
     return dict(passed=not failures, failures=failures, checks=checks)
 
@@ -201,6 +208,10 @@ def run(out, snapshot):
     execute('edges', out/'generated.json')
     execute('bike', ROOT/'cases/zephyr.json')
     execute('regression', ROOT/'cases/chapter1.json')
+    for name in ('pickup', 'remount'):
+        case = out/(name + '.json')
+        play.dump(case, first_ride(dismount=name == 'remount'))
+        execute(name, case)
     return audit(out)
 
 
