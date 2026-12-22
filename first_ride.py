@@ -16,7 +16,8 @@ def route(dismount=False):
         press('confirm')
 
     steps.append(dict(op='warp', x=53, y=-.5, z=6, frames=24, expect=dict(promptKind='ZephyrRide')))
-    press('interact', riding=True, echoDocked=False, promptKind='ZephyrRide')
+    press('interact', riding=True, echoDocked=False)
+    steps.append(dict(op='wait', frames=20, expect=dict(promptKind='ZephyrRide', riding=True)))
     for frames in (340, 180, 90, 90, 80):
         ride_to_line(frames)
     press('forward', 12, z=[404.2,405], state='TravelToBeach', riding=True,
@@ -27,7 +28,7 @@ def route(dismount=False):
                       expect=dict(riding=not dismount, echoFollowing=dismount, echoDocked=not dismount)))
     if dismount:
         press('interact', riding=True, echoDocked=True)
-    steps.append(dict(op='wait', frames=24, expect=dict(riding=True, echoDocked=True)))
+    steps.append(dict(op='wait', frames=52, expect=dict(riding=True, echoDocked=True, promptKind='ZephyrRide')))
     for frames in (140, 130, 190):
         ride_to_line(frames)
     # Dismount parks the bike in the adjacent lane, not on top of the player.
@@ -39,6 +40,7 @@ def route(dismount=False):
                   dict(op='confirmUntil', arg='ReturnHome', frames=3000),
                   dict(op='warp', x=52, y=-62.7, z=649.5, frames=24)]
         press('interact', riding=True, echoDocked=True)
+        steps.append(dict(op='wait', frames=52, expect=dict(riding=True, promptKind='ZephyrRide')))
         press('forward', 380, nearXZ=[52,402,1], state='ReturnHome')
         press('interact', riding=False, echoFollowing=True)
     return dict(platform='pc', steps=steps)

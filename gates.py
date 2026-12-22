@@ -53,18 +53,24 @@ def compile_step(step, platform):
         elif op in ("press","hold"):
             if op == "hold":
                 require(type(step.get("frames")) is int and 1 <= step["frames"] <= 250, "invalid hold")
-            require(arg in BUTTONS, "unknown button")
+            require(arg in BUTTONS or arg in ("forward+left", "forward+right"), "unknown button")
         elif op == "text":
             require(platform == "pc" and re.fullmatch("[a-z0-9]{1,32}", arg), "invalid PC text")
         else:
             require(arg in ("0", "1", "2", "3", "4"), "invalid slot")
+    elif op == "corridor":
+        keys.update("xz")
+        require(platform == "pc" and number(step.get("x")) and 0 <= step["x"] <= 10
+                and number(step.get("z")) and 0 < step["z"] <= 100, "invalid test corridor")
     elif op in ("warp", "gaze"):
         keys.update("xyz")
         require(all(number(step.get(k)) for k in "xyz"), "invalid vector")
         if op == "gaze":
             require(platform == "xr-sim" and any(step[k] for k in "xyz"), "invalid XR gaze")
     else:
-        require(op in ("observe", "wait", "dismiss"), f"unknown op {op}")
+        require(op in ("observe", "wait", "sample", "dismiss"), f"unknown op {op}")
+        if op == "sample":
+            require(type(step.get("frames")) is int and 1 <= step["frames"] <= 1500, "invalid sample length")
     if "frames" in step:
         keys.add("frames")
         frames = step["frames"]

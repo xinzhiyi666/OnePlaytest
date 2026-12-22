@@ -14,6 +14,10 @@ Windows 雷电 9 实例 0，使用本机 Android SDK 的 ADB。游戏在前台�
 
 查看 `runs/triggers-*/coverage.json`，用 route 和从零开始的 steps 查对应子目录的 `events.jsonl`。整章允许移动捷径但禁止注入进度；边界与回归用例允许检查点。覆盖率不代表每一条路径、每一帧或真机均通过。
 
+反馈先用同一输入复现，修复后重放，对照 `runs/handling-*/metrics.json`。运行 `python handling.py` 验证单次交互、上车镜头与位移、静止转向、变线回正、侧倾和全程轮胎离地/入地。用 `sample` 逐帧取样；`corridor` 的 x 是通道宽与角色胶囊直径之比（0 拆除），z 是长度。既要通过 1.25 倍窄道，也要在 0.35 倍重叠对照中检出穿透。胶囊和轮胎采样不能证明整车网格无穿模。编辑器日志出现 TMP 缺字同样判失败。
+
+雷电 0 号实例中，步行靠近西风、Echo 跟随且出现交互提示后，运行 `python phone_probe.py --route ride`。逐张核对上车、下车和再次上车；截图不自动判定通过。
+
 ## 重构前后怎么跑
 
 Windows，Python 3.11+、.NET 10、Unity CLI、PE 指定版本的 Unity 和同机 PICO SDK。默认目录是 `Unity/Papers/OnePlaytest`，游戏位于 `Unity/ProjectEternal`。在本目录运行以下命令。首次导入资源较慢，不要手动打开隔离工程。

@@ -2,6 +2,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -114,6 +115,10 @@ def chapter_faults(plan, events):
     return failures
 
 
+def missing_glyphs(log):
+    return sorted(set(re.findall(r'The character with Unicode value (\\[uU][0-9A-Fa-f]+) was not found', log)))
+
+
 def play(case, platform, record, timeout, chapter=False, *, out=None):
     import gates
     run = uuid.uuid4().hex
@@ -155,7 +160,12 @@ def play(case, platform, record, timeout, chapter=False, *, out=None):
         if LOG.exists():
             with LOG.open('rb') as f:
                 f.seek(log_start)
-                (out/'editor.log').write_bytes(f.read())
+                log = f.read()
+                (out/'editor.log').write_bytes(log)
+                missing = missing_glyphs(log.decode('utf8', 'replace'))
+                if missing:
+                    report['failures'].append('Missing TMP glyphs: ' + ', '.join(missing))
+                    report['passed'] = False
         dump(out/'result.json', report)
     print('PASS' if report['passed'] else 'FAIL', *report['failures'][:6], sep='\n', flush=True)
     return report['passed']
