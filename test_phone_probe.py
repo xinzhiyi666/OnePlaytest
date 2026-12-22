@@ -5,6 +5,27 @@ import phone_probe as phone
 
 
 class PhoneProbeTests(unittest.TestCase):
+    @patch.object(phone.time, 'sleep')
+    @patch.object(phone, 'run', side_effect=['', '1,other,,,1,3,4', '0,test,,,1,12,34'])
+    def test_retry_only_instance_zero(self, run, sleep):
+        self.assertEqual('test', phone.instance()[1])
+        self.assertEqual(3, run.call_count)
+
+    def test_stick_bounds(self):
+        self.assertEqual((82, 302, 2100), phone.stick_args("stick 82 302 2100"))
+        for step in ("stick 640 0 100", "stick 0 360 100", "stick 0 0 5001", "stick 0 0 0"):
+            with self.assertRaises(ValueError):
+                phone.stick_args(step)
+
+    def test_training_requires_damage_to_both(self):
+        def check(*states):
+            return phone.check_training("\n".join("OP pilot=... remaining=" + s for s in states))
+        fresh = "2:100 1:100"
+        self.assertTrue(check(fresh, "1:60 2:100", "2:20", ""))
+        self.assertFalse(check(fresh, "1:60 2:100", ""))
+        self.assertFalse(check("1:60 2:60", ""))
+        self.assertFalse(check(fresh, "1:60 2:60", fresh, ""))
+
     @patch.object(phone, 'instance', return_value=['0', 'test', '', '', '1', '12', '34'])
     @patch.object(phone, 'run', return_value='TCP 127.0.0.1:5555 0.0.0.0:0 LISTENING 56')
     def test_reject_foreign_emulator(self, run, instance):

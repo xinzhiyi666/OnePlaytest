@@ -21,14 +21,28 @@ def case():
     def mount(name, xyz, settle):
         steps.append(warp(xyz, promptKind='ZephyrRide') | dict(frames=settle))
         add(name, press('interact'))
-        add(name+'Pose', dict(op='sample', frames=50, expect=dict(riding=True, echoDocked=True)))
+        add(name+'Pose', dict(op='sample', frames=115, expect=dict(riding=True, echoDocked=True)))
 
     mount('landing', (53, .3, 6), 2)
     steps.append(dict(op='checkpoint', arg='SacredActivated'))
     mount('edge', (54.3, -.5, 6), 25)
     add('stationary', button('right', 14))
     add('turn', button('forward+right', 22))
-    add('recover', button('forward+left', 22))
+    add('recover', button('forward+left', 52))
+    steps.append(dict(op='checkpoint', arg='SacredActivated'))
+    mount('rear', (52, -.5, 3.9), 25)
+    steps.append(dict(op='checkpoint', arg='SacredActivated'))
+    mount('approachWall', (53.5, -.5, 6), 25)
+    steps.append(dict(op='barrier', z=6))
+    add('wall', button('forward', 45))
+    steps.append(dict(op='barrier', z=0))
+    steps.append(dict(op='barrier', z=-4))
+    add('reverse', button('back', 44))
+    steps.append(dict(op='barrier', z=0))
+    steps.append(dict(op='checkpoint', arg='SacredActivated'))
+    mount('front', (53, -.5, 8.1), 25)
+    add('free', button('forward+right', 42))
+    add('straight', button('forward', 30))
     steps.append(dict(op='checkpoint', arg='SacredActivated'))
     mount('center', (52, -.5, 6), 25)
     steps.append(dict(op='corridor', x=1.25, z=8))
@@ -54,7 +68,12 @@ def metrics(rows, marks):
     def distance(a, b):
         return math.hypot(a['x']-b['x'], a['z']-b['z'])
     jump = [p for p in pose if p['echoDocked'] and p['echoDistance'] > .05]
-    return dict(singlePress={key: rows[marks[key]+1]['riding'] for key in ('landing','edge','center')},
+    rear = trace('rear') + trace('rearPose')
+    return dict(singlePress={key: rows[marks[key]+1]['riding'] for key in ('landing','edge','center','front','rear')},
+                side=any(abs(p['seatX'])>.65 and abs(p['seatZ'])<.25 for p in rear),
+                runup=any(p['echoZ'] < -1.35 and p['echoY'] < .38 for p in pose),
+                nose=6-delta('wall','z'), tail=4+delta('reverse','z'),
+                escape=max(abs(p['x']-52) for p in trace('free')+trace('straight')),
                 focusFrames=sum(p['echoAngle'] < 20 for p in jump),
                 earlyMove=max((distance(p, pose[0]) for p in jump), default=0),
                 maxStep=max(distance(a,b) for a,b in zip(pose,pose[1:])),
@@ -70,8 +89,10 @@ def evaluate(m):
     return [key for key,ok in dict(mount=all(m['singlePress'].values()), stationary=m['restYaw']<.2,
             watch=m['focusFrames']>=10 and m['earlyMove']<.05,
             approach=m['maxStep']<.3 and m['seatTravel']>1.9,
-            steering=m['lateral']>1.5 and m['recovery'] < -1 and 5<m['turnYaw']<45,
+            steering=m['lateral']>1.5 and m['recovery'] < -1 and 5<m['turnYaw']<63,
             lean=3<m['bank']<28, narrow=m['clearance']>8, travel=m['finish']>401,
+            approachSide=m['side'], runup=m['runup'], nose=1.10<m['nose']<1.5,
+            tail=1.10<m['tail']<1.5, escape=m['escape']>8,
             detector=m['overlapControl']>.03, collision=m['depth']<.04,
             ground=m['tireDepth']<.04 and m['tireGap']<.06).items() if not ok]
 

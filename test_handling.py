@@ -21,9 +21,9 @@ class HandlingTests(unittest.TestCase):
         valid = dict(singlePress={'landing':True}, restYaw=0, lateral=2, recovery=-2,
                      bank=15, clearance=9, finish=402, depth=0, tireDepth=.01, tireGap=.01,
                      turnYaw=25, focusFrames=14, earlyMove=0, maxStep=.2, seatTravel=2,
-                     overlapControl=.15)
+                     overlapControl=.15, side=True, runup=True, nose=1.15, tail=1.15, escape=12)
         self.assertEqual([], evaluate(valid))
-        for key, bad in dict(depth=.1, clearance=2, overlapControl=0, restYaw=10,
+        for key, bad in dict(depth=.1, clearance=2, overlapControl=0, restYaw=10, nose=.3, tail=.45, escape=4,
                              lateral=.1, earlyMove=.4, maxStep=2, tireDepth=.1).items():
             self.assertTrue(evaluate(valid | {key: bad}), key)
 

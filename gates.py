@@ -58,6 +58,12 @@ def compile_step(step, platform):
             require(platform == "pc" and re.fullmatch("[a-z0-9]{1,32}", arg), "invalid PC text")
         else:
             require(arg in ("0", "1", "2", "3", "4"), "invalid slot")
+    elif op == "realtime":
+        keys.add("x")
+        require(number(step.get("x")) and 0 < step["x"] <= 5, "invalid real time delay")
+    elif op == "barrier":
+        keys.add("z")
+        require(number(step.get("z")) and abs(step["z"]) <= 100, "invalid wall distance")
     elif op == "corridor":
         keys.update("xz")
         require(platform == "pc" and number(step.get("x")) and 0 <= step["x"] <= 10

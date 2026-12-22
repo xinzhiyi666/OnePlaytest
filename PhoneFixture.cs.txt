@@ -1,0 +1,50 @@
+using System.Collections;
+using UnityEngine;
+
+// Only present in the isolated Android fixture. No aiming, damage or input injection.
+public sealed class PhoneFixture : MonoBehaviour
+{
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Init()
+    {
+        if (Application.identifier != "com.LoongVsWarrior.projecteternal.mobile.oneplaytest") return;
+        var host = new GameObject("OnePlaytest");
+        DontDestroyOnLoad(host);
+        host.AddComponent<PhoneFixture>();
+    }
+
+    IEnumerator Start()
+    {
+        using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+        using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
+        using var intent = activity.Call<AndroidJavaObject>("getIntent");
+        bool ride = intent.Call<string>("getStringExtra", "fixture") == "ride";
+        while (!FindAnyObjectByType<StoryDebugController>() || GameState.CurrentState == StoryState.Opening)
+            yield return null;
+        yield return new WaitForSeconds(5);
+        var saves = FindAnyObjectByType<StoryDebugController>();
+        saves.ApplyCheckpoint(ride ? StoryState.SacredActivated : StoryState.BoardSacred, true);
+        yield return new WaitForSeconds(6);
+        var player = GameObject.FindGameObjectWithTag("Player");
+        var body = PlayerCharacterUtility.ResolveMovementRoot(player);
+        body.position = ride ? new Vector3(53, -.5f, 6) : new Vector3(16.66f,.05f,-4.5f);
+        Physics.SyncTransforms();
+        var pilot = FindAnyObjectByType<SacredController>(FindObjectsInactive.Include);
+        var walker = player.GetComponentInChildren<StarterAssets.FirstPersonController>();
+        var lockOn = FindAnyObjectByType<SacredTargetLockSystem>(FindObjectsInactive.Include);
+        while (true)
+        {
+            if (pilot && pilot.SacredControlActive && pilot.TryGetPilotViewTransform(out var eye))
+            {
+                var locked = lockOn ? lockOn.CurrentTarget : null;
+                string targets = "";
+                foreach (var target in FindObjectsByType<Damageable>(FindObjectsSortMode.None))
+                    if (target.name.StartsWith("Sacred practice drone"))
+                        targets += $" {target.name[^1]}:{target.CurrentHitPoints}";
+                Debug.Log($"OP pilot={pilot.transform.position:F1} view={eye.eulerAngles:F1} lock={(locked ? locked.name : "-")} remaining={targets}");
+            }
+            else Debug.Log($"OP state={GameState.CurrentState} position={body.position:F1} riding={walker && walker.Riding}");
+            yield return new WaitForSecondsRealtime(.4f);
+        }
+    }
+}

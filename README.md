@@ -14,9 +14,20 @@ Windows 雷电 9 实例 0，使用本机 Android SDK 的 ADB。游戏在前台�
 
 查看 `runs/triggers-*/coverage.json`，用 route 和从零开始的 steps 查对应子目录的 `events.jsonl`。整章允许移动捷径但禁止注入进度；边界与回归用例允许检查点。覆盖率不代表每一条路径、每一帧或真机均通过。
 
-反馈先用同一输入复现，修复后重放，对照 `runs/handling-*/metrics.json`。运行 `python handling.py` 验证单次交互、上车镜头与位移、静止转向、变线回正、侧倾和全程轮胎离地/入地。用 `sample` 逐帧取样；`corridor` 的 x 是通道宽与角色胶囊直径之比（0 拆除），z 是长度。既要通过 1.25 倍窄道，也要在 0.35 倍重叠对照中检出穿透。胶囊和轮胎采样不能证明整车网格无穿模。编辑器日志出现 TMP 缺字同样判失败。
+反馈先用同一输入复现，修复后重放，对照 `runs/handling-*/metrics.json`。运行 `python handling.py` 验证多方位单按、Echo 助跑和侧面入座、转弯及反打、离开车道、侧倾与轮胎贴地。横墙 `barrier` 的 z 是相对起点的有符号距离（米），正负分别测试前进和倒车，0 拆除。
+
+用 `sample` 逐帧取样；`corridor` 的 x 是通道宽与控制体宽度之比（西风车把 0.98 米，步行用胶囊直径；0 拆除），z 是长度。既要通过 1.25 倍窄道，也要在 0.35 倍重叠对照中检出穿透。胶囊和轮胎采样不能证明整车网格无穿模。编辑器日志出现 TMP 缺字同样判失败。
+
+`python immersion.py` 检查短时没入、出水回氧、耗尽后的继续和读档、恢复移动。用 `realtime` 的 x 指定暂停期间的实时时长（最多 5 秒），不能用加速模拟帧代替。入水通过定点移位，不验证海岸寻路。
 
 雷电 0 号实例中，步行靠近西风、Echo 跟随且出现交互提示后，运行 `python phone_probe.py --route ride`。逐张核对上车、下车和再次上车；截图不自动判定通过。
+
+### 手机分段复测
+
+在同级目录布局 `Unity/Papers/OnePlaytest` 和 `Unity/ProjectEternal` 下运行 `python phone_stage.py`，用普通 Android 配置生成独立包 `runs/phone-stage/Android/Mobile/ProjectEternal.apk`。仅该包包含定位和观察脚本。安装时加 `--fixture training` 或 `--fixture ride`，切换起点时用同一参数加 `--restart`，在菜单里确认开始。后续每条命令都保留对应的 `--fixture`。
+
+- 骑行：上车后用 `--step "stick 82 302 2100"` 在按住期间取证，松手后用 `--step "wait 2" --step capture` 复核。坐标基于 640×360，摇杆起点固定在 (82,282)。
+- 登机：以触摸操作起飞、滑动瞄准并开火。结束后运行 `python phone_probe.py --fixture training --check-training`，要求日志中两靶初始满血、分别受损、最后清空。日志滚出缓存时证据不足，需复测。另看截图检查提示、遮挡和画面反馈。
 
 ## 重构前后怎么跑
 

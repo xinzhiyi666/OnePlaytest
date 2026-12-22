@@ -43,7 +43,14 @@ def run(*cmd, timeout=30):
 
 
 def instance():
-    return next(line.split(",") for line in run(LD, "list2").splitlines() if line.startswith("0,"))
+    for attempt in range(3):
+        if attempt:
+            time.sleep(.5)
+        for line in run(LD, "list2").splitlines():
+            fields = line.split(",")
+            if fields[0] == "0" and len(fields) >= 7:
+                return fields
+    raise SystemExit("No LDPlayer instance 0")
 
 
 def connect(launch):
@@ -66,8 +73,8 @@ def connect(launch):
 
 
 @contextmanager
-def dual_touch(shell):
-    """Hold the left stick and USE together on the LDPlayer 9 portrait-native touchscreen."""
+def dual_touch(shell, stick=None):
+    """Hold a stick position, optionally with USE, until capture is complete."""
     device = "/dev/input/event2"
     info = shell("getevent", "-lp", device)
     display = shell("dumpsys", "input").split("Device 3: input", 1)[-1].split("Device 4:", 1)[0]
@@ -86,23 +93,64 @@ def dual_touch(shell):
 
     try:
         send((3, 47, 0), (3, 57, 91), *point(82, 282), (3, 58, 1), (1, 330, 1))
-        send((3, 47, 1), (3, 57, 92), *point(539, 306), (3, 58, 1))
-        send((3, 47, 0), *point(82, 224))
-        time.sleep(0.7)
+        if stick is None:
+            send((3, 47, 1), (3, 57, 92), *point(539, 306), (3, 58, 1))
+        else:
+            time.sleep(.15)
+        x, y, ms = stick or (82, 224, 700)
+        send((3, 47, 0), *point(x, y))
+        time.sleep(ms / 1000)
         yield
     finally:
-        send((3, 47, 1), (3, 57, -1), (3, 47, 0), (3, 57, -1), (1, 330, 0))
+        release = [(3, 47, 1), (3, 57, -1)] if stick is None else []
+        send(*release, (3, 47, 0), (3, 57, -1), (1, 330, 0))
+
+
+def stick_args(step):
+    if not re.fullmatch(r"stick \d+ \d+ \d+", step):
+        raise ValueError("stick X Y MS")
+    x, y, ms = map(int, step.split()[1:])
+    if not (0 <= x < 640 and 0 <= y < 360 and 0 < ms <= 5000):
+        raise ValueError("unsupported stick gesture")
+    return x, y, ms
+
+
+def check_training(log):
+    """Require two fresh targets, observed damage to each, then a clear range."""
+    started = False
+    damaged = set()
+    for line in log.splitlines():
+        if "OP pilot=" not in line or " remaining=" not in line:
+            continue
+        remaining = line.split(" remaining=", 1)[1].strip()
+        health = dict(re.findall(r"([12]):(\d+)", remaining))
+        if health == {"1": "100", "2": "100"}:
+            started = True
+            damaged.clear()
+        if started:
+            damaged.update(key for key, hp in health.items() if 0 < int(hp) < 100)
+            if len(damaged) == 2 and not remaining:
+                return True
+    return False
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--launch", action="store_true")
     parser.add_argument("--install", type=Path)
+    parser.add_argument("--fixture", choices=["ride", "training"])
+    parser.add_argument("--restart", action="store_true")
     parser.add_argument("--replace-sha256", help="Allow in-place upgrade only from this known test APK")
     parser.add_argument("--sha256")
     parser.add_argument("--route", choices=ROUTES, help="Replay from this screen on 640x360 LDPlayer")
-    parser.add_argument("--step", action="append", default=[], help="tap X Y | swipe X Y X Y MS | capture")
+    parser.add_argument("--step", action="append", default=[], help="tap X Y | swipe X Y X Y MS | stick X Y MS | wait S | capture")
+    parser.add_argument("--check-training", action="store_true", help="Check pilot telemetry from this fixture session")
     args = parser.parse_args()
+    pkg = PKG + ".oneplaytest" if args.fixture else PKG
+    if args.check_training and args.fixture != "training":
+        parser.error("Training check requires --fixture training")
+    if args.restart and not args.fixture:
+        parser.error("Only isolated fixtures support restart")
     if args.route and (args.install or args.step):
         parser.error("Start a route separately after checking the current screen")
     if args.install and hashlib.sha256(args.install.read_bytes()).hexdigest() != (args.sha256 or "").lower():
@@ -118,42 +166,55 @@ def main():
     print(out)
     print(shell("getprop", "ro.build.version.sdk"), shell("getprop", "ro.product.cpu.abilist"), shell("wm", "size"))
     if args.install:
+        aapt = sorted((ADB.parents[1] / "build-tools").glob("*/aapt.exe"))
+        if not aapt or not run(aapt[-1], "dump", "badging", args.install).startswith("package: name='" + pkg + "'"):
+            parser.error("APK package does not match selected probe")
         flags = []
-        if shell("pm", "list", "packages", "-u", PKG):
-            path = shell("pm", "path", PKG).removeprefix("package:")
+        if "package:" + pkg in shell("pm", "list", "packages", "-u", pkg).splitlines():
+            path = shell("pm", "path", pkg).removeprefix("package:")
             if not re.fullmatch(r"/data/app/[\w.=-]+/base.apk", path) or not args.replace_sha256:
                 raise SystemExit("Existing package; refusing to replace it")
             if shell("sha256sum", path).split()[0] != args.replace_sha256.lower():
                 raise SystemExit("Unexpected installed APK")
             flags.append("-r")
         print(run(*target, "install", *flags, args.install, timeout=150))
-        print(shell("am", "start", "-W", "-n", PKG + "/com.unity3d.player.UnityPlayerActivity"))
+    if args.install or args.restart:
+        extra = ["--es", "fixture", args.fixture] if args.fixture else []
+        if args.restart:
+            shell("am", "force-stop", pkg)
+        print(shell("am", "start", "-W", "-n", pkg + "/com.unity3d.player.UnityPlayerActivity", *extra))
         time.sleep(12)
     try:
         for i, step in enumerate(ROUTES.get(args.route) or args.step or ["capture"]):
-            if args.route and not re.search(r"\b(?:cur=640x360|640 x 360)\b", shell("dumpsys", "window", "displays")):
+            stick = stick_args(step) if step.startswith("stick ") else None
+            if (args.route or stick) and not re.search(r"\b(?:cur=640x360|640 x 360)\b", shell("dumpsys", "window", "displays")):
                 raise SystemExit("Route requires a 640x360 display")
             if step.startswith("wait "):
                 time.sleep(int(step.split()[1]))
                 continue
-            if not re.search(r"mCurrentFocus=.*" + re.escape(PKG) + "/", shell("dumpsys", "window", "windows")):
+            if not re.search(r"mCurrentFocus=.*" + re.escape(pkg) + "/", shell("dumpsys", "window", "windows")):
                 raise SystemExit("Game not focused; stopping")
-            if step not in ("capture", "dual"):
+            if not stick and step not in ("capture", "dual"):
                 if not re.fullmatch(r"tap \d+ \d+|swipe \d+ \d+ \d+ \d+ \d+", step):
                     parser.error("Invalid gesture")
                 shell("input", "touchscreen", *step.split())
                 time.sleep(1)
-            with dual_touch(shell) if step == "dual" else nullcontext():
+            with dual_touch(shell, stick) if stick or step == "dual" else nullcontext():
                 image = subprocess.check_output([*target, "exec-out", "screencap", "-p"], timeout=12)
             if not image.startswith(b"\x89PNG"):
                 raise SystemExit("Invalid screenshot")
             (out / f"{i:02}.png").write_bytes(image)
             print(i, step, hashlib.sha256(image).hexdigest()[:12])
     finally:
-        pid = shell("pidof", PKG)
+        pid = shell("pidof", pkg)
         if pid.isdigit():
-            log = run(*target, "logcat", "-d", "--pid=" + pid, "-t", "200", "Unity:I", "AndroidRuntime:E", "*:S")
+            count = "5000" if args.check_training else "200"
+            log = run(*target, "logcat", "-d", "--pid=" + pid, "-t", count, "Unity:I", "AndroidRuntime:E", "*:S")
             (out / "player.log").write_text(log, encoding="utf8")
+    if args.check_training:
+        if not pid.isdigit() or not check_training(log):
+            raise SystemExit("Missing evidence of both targets taking damage and clearing")
+        print("Both practice targets damaged and cleared")
 
 
 if __name__ == "__main__":
