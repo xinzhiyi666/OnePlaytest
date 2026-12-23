@@ -6,6 +6,16 @@ import goals
 
 
 class GoalTests(unittest.TestCase):
+    def test_multiple_goals_require_full_coverage(self):
+        self.cases[0]['goal'] = 'towing'
+        self.assertEqual(goals.select(self.cases, goals=['towing', 'travel']), self.cases)
+        self.assertFalse(goals.select(self.cases, goals=['towing', 'travel'], kind='car'))
+        for goal in ('towing', 'enclosed_view'):
+            observed = dict.fromkeys(goals.GOALS[goal], True)
+            self.assertFalse(goals.judge(goal, observed))
+            for key in observed:
+                self.assertEqual(goals.judge(goal, {**observed, key: False}), [key])
+
     def test_stopping_at_boundary_is_not_parking(self):
         key = 'restricted_parking'
         observed = dict(approached=True, stayed_outside=True, parked=False,

@@ -12,11 +12,18 @@ GOALS = {
     'recovery': ('survived', 'mobile', 'view_clear'),
     'contact': ('blocks_overlap', 'can_escape'),
     'restricted_parking': ('approached', 'stayed_outside', 'parked', 'exited', 'can_depart', 'bypass'),
+    'enclosed_view': ('visible', 'outside_feed', 'dry', 'sheltered'),
+    'towing': ('clear_path', 'operator_safe', 'recoverable', 'release_stops'),
 }
 
 
-def select(cases, **filters):
-    return [c for c in cases if all(v is None or c[k] == v for k, v in filters.items())]
+def select(cases, goals=None, **filters):
+    matches = [c for c in cases if all(v is None or c[k] == v for k, v in filters.items())]
+    if not goals:
+        return matches
+    if set(goals).difference(c['goal'] for c in matches):
+        return []
+    return [c for c in matches if c['goal'] in goals]
 
 
 def judge(goal, observed):
@@ -49,7 +56,8 @@ if __name__ == '__main__':
     parser.add_argument('--project', type=Path, required=True, help='Trusted adapter directory')
     parser.add_argument('--platform', required=True)
     parser.add_argument('--list', action='store_true')
-    for field in ('category','kind','scene','goal'):
+    parser.add_argument('--goal', action='append', help='Repeat to run multiple goals in one session')
+    for field in ('category','kind','scene'):
         parser.add_argument('--'+field)
     args = parser.parse_args()
     project = args.project.resolve()
@@ -57,8 +65,8 @@ if __name__ == '__main__':
         parser.error('Missing playtest_adapter.py')
     sys.path.insert(0, str(project))
     import playtest_adapter as adapter
-    cases = select(adapter.catalog(args.platform), category=args.category,
-                   kind=args.kind, scene=args.scene, goal=args.goal)
+    cases = select(adapter.catalog(args.platform), goals=args.goal, category=args.category,
+                   kind=args.kind, scene=args.scene)
     if not cases:
         parser.exit(2, 'UNSUPPORTED: no matching scenarios on this platform\n')
     if args.list:
