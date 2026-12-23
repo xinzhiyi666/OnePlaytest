@@ -11,6 +11,7 @@ GOALS = {
     'resume': ('restored', 'view_clear'),
     'recovery': ('survived', 'mobile', 'view_clear'),
     'contact': ('blocks_overlap', 'can_escape'),
+    'restricted_parking': ('approached', 'stayed_outside', 'parked', 'exited', 'can_depart', 'bypass'),
 }
 
 

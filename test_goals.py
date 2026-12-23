@@ -6,6 +6,18 @@ import goals
 
 
 class GoalTests(unittest.TestCase):
+    def test_stopping_at_boundary_is_not_parking(self):
+        key = 'restricted_parking'
+        observed = dict(approached=True, stayed_outside=True, parked=False,
+                        exited=False, can_depart=True, bypass=True)
+        self.assertEqual(goals.judge(key, observed), ['parked', 'exited'])
+        observed.update(parked=True, exited=True)
+        self.assertEqual(goals.judge(key, observed), [])
+        for missing in tuple(observed):
+            partial = observed.copy()
+            del partial[missing]
+            self.assertEqual(goals.judge(key, partial), [missing])
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
