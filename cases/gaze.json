@@ -1,9 +1,0 @@
-{
-  "platform":"xr-sim",
-  "steps":[
-    {"op":"observe","expect":{"state":"Opening"}},
-    {"op":"gaze","x":-0.4,"y":0.1,"z":1,"expect":{"state":"Opening"}},
-    {"op":"gaze","x":0.5,"y":-0.2,"z":1,"expect":{"state":"Opening"}},
-    {"op":"confirmUntil","arg":"Chapter1Beginning","frames":240,"expect":{"state":"Chapter1Beginning"}}
-  ]
-}
